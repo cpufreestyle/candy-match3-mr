@@ -169,3 +169,54 @@ Quest 性能档沿用星核口径：目标帧率取 `supportedFrameRates` 中 �
 **Quest 真机上的帧率与手跟踪**。本机 `adb devices` 目前为空（设备中途从 USB 掉线，`system_profiler` 已看不到），
 所以以上都是「桌面 Chrome + 同一页面」的证据，不等于头显达标。设备回连后跑 `node scripts/deploy-quest.mjs`，
 盯日志里的 `device_info` 与 `perf` 两条即可判定；若 `fps` 低于目标档，先试 `?fsf=0.85`，再看 `perf_level` 是否自动降档。
+## Quest 桌面入口：两条路线
+
+| | 怎么做 | 优点 | 代价 |
+|---|---|---|---|
+| **PWA「添加到库」**（推荐日常/演示） | 头显浏览器打开页面 → 菜单 → 添加到库/主屏幕 | 不 sideload、图标走 Meta 正规入口、离线可进（sw 预缓存 4.6MB 资产） | 要在头显里点几下；Pages 域名下才能装 |
+| **最小启动器 APK**（可自动化/兜底） | `node scripts/deploy-quest.mjs --shortcuts=install` | 我能全程命令行完成；两个 applicationId = 两个真图标 | 需要开发者模式 + 允许未知来源；拔线后 localhost 那个失效 |
+
+两条路的包标识故意错开（APK `com.cpufreestyle.candy.mr` / manifest `ovr_package_name: com.cpufreestyle.candy.mr.pwa`），
+免得装了 APK 又「添加到库」时互相顶掉。
+
+### PWA 侧接线（糖果页）
+
+- `webxr/candy.manifest.json`：`display: standalone`（Quest 上 fullscreen 会破坏可安装性）、`orientation: landscape`、含 maskable 图标
+- `start_url` 带 `?launch=pwa&autoxr=mr`：`candy.html` 从桌面冷启动会直接试 `immersive-ar`（摆桌面是这作的主场景），失败退回 `immersive-vr`，再不行留手动按钮——不会出现「图标点了没反应」的死路
+- 站点根按页面路径推导（`location.pathname.replace(/webxr\/.*/, '')`），所以仓库站点是 `/`、GitHub 项目页是 `/candy-match3-mr/`，同一份代码两边都能装
+- 资产 URL 统一带 `?v=ASSET_V`，且必须与 `sw.js` 预缓存清单**逐字一致**——这里踩过坑：清单里写 `/design/candy.shared.json` 而页面请求 `?v=1`，离线首开直接 `Failed to fetch`（星核的 `starcore.shared.json` 同样漏了版本，一并修了）
+- `sw.js` 预缓存改成 `Promise.allSettled` + 缺项告警：原来的 `addAll` 是全有全无，一个文件 404 会让整个 worker 装不上，进而两页都不能离线
+- 验证：`node scripts/verify-candy-pwa.mjs [url]` —— manifest 字段/图标可达/SW 接管/50 项预缓存无缺项/**断网冷启动真进游戏**/隔壁星核离线没被破坏
+
+## Quest 桌面快捷图标（quest-launcher/）
+
+点图标 = 一个只干一件事的最小 APK：发 `ACTION_VIEW + BROWSABLE` 把 URL 交给 Quest Browser。
+
+```bash
+node quest-launcher/build.mjs                     # 产出 dist/ 两个 APK（不需要 Gradle，只用 SDK 的 aapt2/d8/apksigner）
+node scripts/deploy-quest.mjs --shortcuts=install # 连装带端口映射一起做
+node scripts/deploy-quest.mjs --shortcuts=uninstall
+```
+
+| 图标 | applicationId | 打开 | 依赖 |
+|---|---|---|---|
+| 糖果 MR | `com.cpufreestyle.candy.mr` | `https://cpufreestyle.github.io/candy-match3-mr/webxr/candy.html?probe=1` | 头显自己的网络 |
+| 糖果 MR·本地（图标带 DEV 角标） | `com.cpufreestyle.candy.mr.dev` | `http://localhost:8080/webxr/candy.html?probe=1` | Mac 在跑 `serve-with-probes.mjs` + `adb reverse`，拔线即失效 |
+
+**为什么是两个 APK 而不是一个 APK 两个入口**：universal launcher 基本按应用主入口出一个图标，
+两个不同 applicationId 才是「两个真图标」的确定做法。
+**为什么不走 Gradle**：本机到 Google Maven 不一定通，而这活儿只需要 `aapt2 / d8 / zipalign / apksigner`，链路越短越可控。
+图标由 `quest-launcher/make-icon.py`（PIL）画，六色糖 + 特殊糖剪影，改样式改那个文件。
+
+### 验证到哪一步
+
+| 层 | 怎么验的 | 结果 |
+|---|---|---|
+| 结构 | `aapt dump badging` + `apksigner verify` | 包名/标签/入口活动/图标齐全，签名有效；APK 77KB 与 81KB；`minSdk 29`（Quest 是 Android 10）、纯 Java 无 native 依赖 |
+| URL 是否真编进去了 | `unzip -p … classes.dex \| strings` | 两条 URL 原样在 dex 里，不是只在源码里 |
+| 装机与入口解析 | Android 14 模拟器（`system-images;android-34;google_apis;arm64-v8a`） | `adb install -r` 两个都 Success；`cmd package resolve-activity -c LAUNCHER` 都能解析到各自入口 |
+| 点击后的行为 | 同上，`am start -n …OpenURLActivity` + logcat | 各自发出 `act=VIEW cat=[BROWSABLE] dat=https://cpufreestyle.github.io/…` / `dat=http://localhost:8080/…`，`AndroidRuntime:E` 里 FATAL 计数 0 |
+| **Quest 上图标是否真出现在桌面** | **未验证** | 头显本轮从 USB 掉线（`adb devices` 空、USB 树里也看不到），装不了 |
+
+装机后还有一处只能在头显上看：Meta launcher 对第三方启动器的归类——图标可能出现在主页，也可能落在「未知来源」分区，
+取决于「设置 → 开发者选项」里是否允许未知来源应用。若没出现，先确认该开关，再看 `adb shell pm list packages | grep candy` 是否真装上了。
