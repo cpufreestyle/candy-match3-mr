@@ -48,3 +48,19 @@ python3 -m http.server 8080
 ```
 
 three 已 vendoring（`webxr/vendor/`），不依赖 CDN。
+## 多头显兼容（Quest / PICO）
+
+同一份页面按运行时能力适配，不认机型字符串：
+
+- 会话特性 5 档降级梯；参考空间按实际授权退 `local-floor → local`
+- 没有 `hit-test`（PICO OS 5 一类）时自动把棋盘摆到视线前方，水平距离夹在 0.42–1.15 m
+- Space Pro 默认眼动+捏合、手柄选配：`select + targetRaySpace` 这条路无手柄也能点选换糖
+- 性能一律保守基线，`?particles=1.4` 可自行声明加密
+
+```bash
+node scripts/verify-candy-device.mjs        # 兼容层 52 断言（三种假运行时）
+node scripts/verify-candy-fallback.mjs      # 无 hit-test 路径 16 断言（真实 Chrome）
+node scripts/deploy-quest.mjs               # 自动挑 Quest / PICO 的浏览器包名
+```
+
+依据与未验证项见 `docs/pico-compat.md`。

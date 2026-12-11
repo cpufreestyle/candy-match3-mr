@@ -76,6 +76,19 @@ WebXR 的 anchor 是**不可变**的——没有"移动锚点"这种操作。所
 | 会话内文字提示 | 已修 | Quest/PICO 无 DOM Overlay，提示改为画进 3D HUD（已像素级验证） |
 | `dom-overlay` | optional 申请 | 支持则用，不支持不影响 |
 
+## PICO Space Pro 兼容（2026-12-02 发布，已查证）
+
+| 维度 | Space Pro 实况 | 对本作的影响 |
+|---|---|---|
+| 系统 | **PICO OS 6** | Kotlin Spatial SDK 6.3.4 正是 OS 6 线（`project compat` Target series 6.3 ✓）；`minSdk 35` 能否装上取决于其 Android API level（官方未公布数字），**待真机确认** |
+| 应用形态 | 官方六类入口含 **Web / WebXR / OpenXR / Android** | 网页版与 Spatial APK **双路线都成立** |
+| GPU/内存 | 骁龙至尊空间计算处理器（**Adreno 840**）+ 16GB LPDDR5X | 性能远高于 Quest 3——已加**设备画像** `XR_DEVICE`：判定 `pico-space-pro` 时阴影 2048、粒子 1.4×、foveation −0.2、自动降档收紧到 1 档（不做"关阴影"极端降载） |
+| 显示 | 单眼 3840×3552 Micro-OLED（40 PPD） | 4K 级/眼。当前 HD 重贴 baseColor 为 2K（按 Quest 显存降采样过）；**预留 4K 纹理变体**，真机确认收益后再重下载，不先花 160 积分赌收益 |
+| 感知 | 自研 PICO Luna：VST 10ms、空间锚点持久化、动态网格、裸手/眼动 | MR 锚定与手势有芯片级支撑；wrist 关节位姿的浏览器暴露情况待真机验（A9/A10） |
+| 生态 | 官方接入 **Tripo3D** 3D 生成；PICO CLI + Spatial Vibe Coding | 本作管线（Tripo API 出资产 + pico-cli 建工程）**与官方推荐路线同构**，报名/路演叙事可直接引用 |
+
+设备画像判定优先级：GPU 串（Adreno 840 / SM8850 为该 SoC 独有）> UA 关键词；PICO 4 Ultra 与 Quest 3 同为 Adreno 740，基线一致无需区分。`?probe=1` 探针回报含 `dev` + `devGpu` 原文，真机可核对判定是否准确。桌面回归：M5 正确判为 `desktop`（不误触高配档），两个页面加载 0 异常。
+
 ## Quest 3 性能档（已实现）
 
 移动 GPU 的瓶颈顺序是 **填充率 > 阴影 pass > 顶点**，降档按这个顺序砍。
@@ -266,3 +279,12 @@ node scripts/quest-acceptance.mjs --selftest-capture    # 采集：真起服务�
 
 没有 USB 线也行：头显「设置 → 开发者选项 → 无线调试」打开后 `adb pair <ip>:<配对端口>` 再 `adb connect <ip>:<端口>`，
 本脚本一样能跑（它只依赖 adb 序列号）。
+## PICO / PICO Space Pro
+
+同一套页面按能力谈判适配 PICO，详见 `docs/pico-compat.md`。要点：
+
+- `deploy-quest.mjs` / `quest-acceptance.mjs` 已改为多头显：按 `getprop` 认机型、按 `pm list packages` 挑浏览器包名
+  （PICO 是 `com.pvr.browser`），也可 `--browser=` 指定。
+- PICO 型运行时若不给 `hit-test`，MR 棋盘会自动摆在视线前方（`session_start` 里 `placement=viewer-offset`），
+  不再是旧版的「会话起来了但棋盘隐藏」死状态。
+- 桌面快捷方式 APK 用 `ACTION_VIEW` 交给系统默认浏览器，Quest / PICO 共用同一份。

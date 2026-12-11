@@ -8,7 +8,7 @@
  *     清单必须与页面一致：升级资产时同时改 CANDY_ASSET_V 并 bump CACHE。
  *   - 跨版本：activate 删除非当前版本的缓存，避免存储翻倍。
  */
-const CACHE = 'candy-pwa-v1';
+const CACHE = 'candy-pwa-v2';   // v2：加入 candy-device.js 预缓存；改 PRECACHE 必须同时 bump，否则头显离线装不到新 worker
 const CANDY_ASSET_V = 1;          // 与 webxr/candy.html 的 ASSET_V 保持一致（改了 GLB 两边同时 +1）
 /* 站点根从 worker 自身位置推导：仓库站点是 '/'，GitHub 项目页是 '/candy-match3-mr/'。
    写死绝对路径会在项目页下整份预缓存错位——离线首开表现为「断网进不去」。 */
@@ -25,6 +25,7 @@ const PRECACHE = [
   U('/webxr/candy-engine.js'),
   U('/webxr/candy-fx.js'),
   U('/webxr/candy-hand.js'),
+  U('/webxr/candy-device.js'),
   CV('/design/candy.shared.json'),   // 版本参数必须与页面请求一致，否则离线首开 fetch 失败
   ...['candy-red', 'candy-blue', 'candy-green', 'candy-yellow', 'candy-purple', 'candy-orange',
       'candy-special-striped-h', 'candy-special-striped-v', 'candy-special-wrapped',
