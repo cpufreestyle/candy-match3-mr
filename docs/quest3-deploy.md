@@ -54,8 +54,15 @@ adb reverse tcp:8080 tcp:8080
 | hit-test 放棋盘 | 已实现 | 视空间射线 + reticle，扣扳机/捏合落到真实平面 |
 | 锚点持久化 | 已实现（本轮修通） | 命中后建锚点锁定；原判定 `pos.constructor.fromMatrix` 恒为 false，此前锚点从未建立 |
 | plane-detection | 已申请 + 已修 | **本轮补上 `session.initiateRoomCapture()`**——Meta 不先调它，`detectedPlanes` 恒空 |
-| 放置后微调 | 已实现 | 点 HUD「调整」进入：按住扳机拖拽平移；面板按钮 ⟲⟳↑↓－＋重置完成 |
-| 手柄 / 手跟踪 | 已实现 | 射线自绘 + `getController(i)` 的 `select`；Quest 捏合同样触发 select |
+| 放置后微调 | 已实现 | 点 HUD「调整」进入：**双手捏住=Grab & Twist**（平移=移动含升降 / 拧=旋转 / 张开=缩放）；单指拖拽（±1.2m 限幅）；面板按钮 ⟲⟳↑↓－＋重置完成 |
+| 手柄 / 手跟踪 | 已实现 | 射线自绘 + `getController(i)` 的 `select`；Quest 捏合同样触发 select（MDN：裸手 pinch 即 primary action）。手位置统一走 `handPositions()`：裸手取 **wrist 关节 pose**（`XRInputSource.hand`）、手柄退 grip 空间；两手按 `handedness` 分固定左右槽——`inputSources` 数组顺序不保证 0=左，错位会让旋转方向反号 |
+
+### 手势验收项（真机待补）
+
+- **A9 双手捏合抓握**：不拿手柄，双手同时 pinch 按住 → 平移/拧/张开应直接挪动、旋转、缩放棋盘；任一松手即退出
+- **A10 单手食指捏合点核**：食指指向星核 + 捏合 = 选中/合成（与扳机同一条 select 路径）
+- 已知风险：Quest 系统可能把手指捏合同时当作系统级事件（transient pointer），若观察到"抓棋盘时弹出系统菜单"即为竞争，需要加 `inputSource.hand` 与 controller 的优先级判断
+- 桌面已验**接线**（`__sc.handSim` 喂两手坐标）：平移 (+0.3,−0.2) 精确落到棋盘 (0.3, 1.05, −1.55)、张开钳到上限 2.5、GW 数学 7 项断言全绿；**未验** wrist 在真机的帧率与抖动
 
 ### MR 调整的坐标约定
 
@@ -230,3 +237,32 @@ node scripts/deploy-quest.mjs --shortcuts=uninstall
 
 装机后还有一处只能在头显上看：Meta launcher 对第三方启动器的归类——图标可能出现在主页，也可能落在「未知来源」分区，
 取决于「设置 → 开发者选项」里是否允许未知来源应用。若没出现，先确认该开关，再看 `adb shell pm list packages | grep candy` 是否真装上了。
+## 插上头显后的自动验收
+
+```bash
+node scripts/quest-acceptance.mjs                 # 默认 45s、端口 8080
+node scripts/quest-acceptance.mjs --install       # 顺带装两个桌面图标
+node scripts/quest-acceptance.mjs --seconds=90 --params="probe=1"   # 不想自动进 MR 时手点按钮
+```
+
+它做四件事：起带 probe 汇聚的站点 → `adb reverse` →（可选装 APK）→ 拉起页面并收集事件，最后按判据打分：
+
+| 判据 | 依据事件 | 失败意味着 |
+|---|---|---|
+| MR 会话可用 | `device_info.ar` / `session_start` | 浏览器没给 immersive-ar（先查地址是不是 localhost） |
+| 加载的是压缩资产 | `device_info.glbMB / assetSrc` | 回落到了 `assets/export`（`assets/web` 没部署上去） |
+| XR 内帧率达标 | 每 2s 的 `perf.fps` | 真机填充率不够 → 试 `?fsf=0.85`，或看 `level` 是否已自动降档 |
+| 面数/批次在预算内 | `perf.tris / calls` | 特效或棋盘超了 6 万面预算 |
+| 手势关节真的给到了 | `hands_status.handSources / joints` | 该运行时没把 `XRHand` 交给 WebXR → 退回射线点选，不是代码 bug |
+| 捏合换糖走通 | `pinch_swap` | 需要你亲手捏一次；有 grab 无 swap 通常是落点非相邻 |
+| hit-test 放置锚定 | `board_placed` | 没命中蓝环 / 没扣扳机（或透视权限没给） |
+
+结论表 + 原始事件写入 `docs/quest-acceptance.json`。判据函数 `judge()` 与采集链路各自有自测：
+
+```bash
+node scripts/quest-acceptance.mjs --simulate            # 判分：正常样本 0 失败 / 异常样本 5 项全被抓到
+node scripts/quest-acceptance.mjs --selftest-capture    # 采集：真起服务、真发 probe、真解析
+```
+
+没有 USB 线也行：头显「设置 → 开发者选项 → 无线调试」打开后 `adb pair <ip>:<配对端口>` 再 `adb connect <ip>:<端口>`，
+本脚本一样能跑（它只依赖 adb 序列号）。
