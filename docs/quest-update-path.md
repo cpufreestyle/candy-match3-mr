@@ -1,7 +1,7 @@
 # 头显侧的更新链路（Quest / PICO）
 
 页面本体走 GitHub Pages，桌面上是 PWA 图标（或 `quest-launcher` 的启动器 APK）。
-**推本仓库的 `main` = 更新头显上那个图标打开的内容**，不需要重新装机、不需要重新构建 APK。
+**推 `candy-match3-mr` 的 `main` = 更新头显上那个图标打开的内容**，不需要重新装机、不需要重新构建 APK。
 
 ## 为什么「推上去」不等于「设备立刻是新的」
 
@@ -36,7 +36,8 @@ URL 从 `?v=1` 变成 `?v=2`，旧 worker 的缓存命中不到，只能回落�
 ## 验证命令
 
 ```bash
-node scripts/verify-candy-sw-heal.mjs
+node scripts/verify-candy-sw-heal.mjs                       # 主仓站点根
+node scripts/verify-candy-sw-heal.mjs ../candy-match3-mr     # 独立仓库
 ```
 
 它自建一个可在「legacy 挂死 worker」与「仓库真 worker」之间切换的服务，用真浏览器走四步：
@@ -46,7 +47,7 @@ node scripts/verify-candy-sw-heal.mjs
 3. **自愈**：把 `/sw.js` 切成新版，页面自己恢复（实测：3 次 `shared_retry` → 1 次 `sw_heal` → 就绪）；
 4. 恢复后必须**真的能玩**：真实点击换糖生效、`desync()=0`、只剩新版缓存、worker 注册数 1。
 
-本仓库的缓存名是 `candy-pwa-v4`。10 条断言全过。
+两个仓库各 10 条断言全过（独立仓库那份现存缓存名 `candy-pwa-v4`，主仓 `starcore-pwa-v5`）。
 
 ## 超时预算要容得下真实延迟（本轮线上踩到）
 
@@ -69,6 +70,32 @@ node scripts/verify-candy-sw-heal.mjs
 3. 浏览器 → 应用/网站数据 → 清除，然后重新「添加到库」。
 
 `?probe=1` 时 `device_info` 里的 `glbMB` 与 `assetSrc` 能立刻告诉你设备实际加载的是哪套资产。
+
+## Quest 3 真机首轮（本轮）
+
+设备 `2G0YC1ZF990FRH`（Quest 3 / Android 14 / `com.oculus.browser` = OculusBrowser 156 / Chromium 156）。
+`adb reverse` + CDP（`localabstract:chrome_devtools_remote`）直接驱动真浏览器：
+
+**已证明的（真机，非模拟）**
+- 安全上下文 + `navigator.xr` 在位，`isSessionSupported`：**immersive-ar = true、immersive-vr = true**
+- 线上 Pages 版在真机加载：**11 个 GLB / 4485 KB / 64 mesh / 视觉与引擎错位 0**、HUD 正常
+- `sw.js` 服务工作者在真机注册成功（target 列表里能看到）
+
+**被环境挡住、没测到的**
+- AR 会话**建立过程本身**：请求返回 `There is already an active, immersive XRSession`——
+  上一次点击进了沉浸式把 CDP target 切走、会话没随页面重载释放。这说明**能进**（否则不会有「已有活动会话」），
+  但 `environmentBlendMode` / `enabledFeatures` / XR 内帧率 / 手关节 这几项**没拿到数**，不能当作已达标。
+- 反复的 `mWakefulness=Asleep` + `mProximityPositive=false`：头显摘下约 1 分钟即睡，睡着时浏览器**根本不加载页面**
+  （服务一次请求都收不到）。前两轮各空跑 150s 就是这个原因。
+
+**据此给脚本加的前置守卫**：跑之前先 `KEYCODE_WAKEUP` + 读 `dumpsys power`，
+佩戴未确认时直接打印「请戴上头显」，不再空等。
+判分用的 `/__hits` 也修了假阳性：原先把自己的诊断请求算进 hits，把「设备零访问」报成「收到 1 次请求」。
+
+**要拿到那几项缺失数据，需要一次「戴着头显」的连续采集**：
+```bash
+node scripts/quest-acceptance.mjs --seconds=120 --page=webxr/candy.html
+```
 
 ## 还没被证明的
 
