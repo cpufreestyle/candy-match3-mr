@@ -13,7 +13,7 @@
  *   在头显的 Wi-Fi 上这就是一次明显的等待。拆开后 bump 壳只重下 ~200KB；
  *   资产缓存长期不变，新旧资产靠 URL 上的 ?v= 天然区分（缓存键含查询串）。
  */
-const CACHE = 'candy-shell-v5';   // 壳：页面/脚本/图标/清单 —— 改了这些就 bump（v5：重定位把手 + 分缓存迁移）
+const CACHE = 'candy-shell-v6';   // 壳：页面/脚本/图标/清单 —— 改了这些就 bump（v6：重定位把手落地版）
 const ASSETS = 'candy-assets-v1'; // 资产：GLB 与真源 —— 只有换 GLB / 改数值才 bump
 const CANDY_ASSET_V = 2;          // 与 webxr/candy.html 的 ASSET_V 保持一致（改了 GLB 两边同时 +1）
 /* 站点根从 worker 自身位置推导：仓库站点是 '/'，GitHub 项目页是 '/candy-match3-mr/'。
