@@ -32,7 +32,7 @@ if (OPEN) {
 const sock = sh(`${ADB} -s ${quest} shell cat /proc/net/unix`).split('\n').map((x) => x.trim()).filter((x) => x.includes('devtools_remote'));
 const target = sock.map((l) => l.split(' ').pop().replace(/^@/, '')).find((n) => /chrome_devtools_remote|weblayer/.test(n));
 if (!target) { console.error('没有 DevTools 套接字（浏览器可能没在跑）：' + sock.join(', ') || '(无)'); process.exit(1); }
-sh(`${ADB} -s ${quest} forward --remove tcp:${PORT}`).trim();
+try { sh(`${ADB} -s ${quest} forward --remove tcp:${PORT}`); } catch (e) { /* 没有旧监听时 adb 会报错，不是故障 */ }
 sh(`${ADB} -s ${quest} forward tcp:${PORT} localabstract:${target}`);
 
 const { chromium } = await import('/tmp/qwenwork/node_modules/playwright/index.mjs').catch(async () => await import('playwright'));
