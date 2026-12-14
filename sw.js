@@ -13,7 +13,7 @@
  *   在头显的 Wi-Fi 上这就是一次明显的等待。拆开后 bump 壳只重下 ~200KB；
  *   资产缓存长期不变，新旧资产靠 URL 上的 ?v= 天然区分（缓存键含查询串）。
  */
-const CACHE = 'candy-shell-v10';   // 壳：页面/脚本/图标/清单 —— 改了这些就 bump（v9：autoxr 诚实探针 + 手势入口脉动）
+const CACHE = 'candy-shell-v11';   // 壳：页面/脚本/图标/清单 —— 改了这些就 bump（v11：补上 three vendor 依赖闭包，此前离线首开必挂）
 const ASSETS = 'candy-assets-v1'; // 资产：GLB 与真源 —— 只有换 GLB / 改数值才 bump
 const CANDY_ASSET_V = 2;          // 与 webxr/candy.html 的 ASSET_V 保持一致（改了 GLB 两边同时 +1）
 /* 站点根从 worker 自身位置推导：仓库站点是 '/'，GitHub 项目页是 '/candy-match3-mr/'。
@@ -33,6 +33,12 @@ const SHELL = [
   U('/webxr/candy-hand.js'),
   U('/webxr/candy-device.js'),
   U('/webxr/xr-orient.js'),   // 棋盘三轴旋转/搬动的共享逻辑（缺了它离线时整个旋转通道不存在）
+  // three 依赖闭包（页面 importmap + GLTFLoader→BufferGeometryUtils）：
+  // 首次在线加载时 SW 尚未接管，这些模块不会被回填——必须显式预缓存，否则离线首开模块图断裂。
+  U('/webxr/vendor/three/build/three.module.js'),
+  U('/webxr/vendor/three/examples/jsm/loaders/GLTFLoader.js'),
+  U('/webxr/vendor/three/examples/jsm/environments/RoomEnvironment.js'),
+  U('/webxr/vendor/three/examples/jsm/utils/BufferGeometryUtils.js'),
 ];
 
 const ASSET_LIST = [

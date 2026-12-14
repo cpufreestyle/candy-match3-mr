@@ -11,14 +11,7 @@
  *  4. 拖动换糖要求「捏住的那颗」与「释放落点」相邻，否则视为取消（不回弹错格）。
  */
 
-export const HAND_JOINTS = [
-  'wrist',
-  'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip',
-  'index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-distal', 'index-finger-tip',
-  'middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-distal', 'middle-finger-tip',
-  'ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-distal', 'ring-finger-tip',
-  'pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-distal', 'pinky-finger-tip',
-];
+// 关节名清单以页面 JOINT_NAMES 为准（WebXR 规范 25 项，页面按用到的 21 项读取）。
 
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const len = (v) => Math.hypot(v.x, v.y, v.z);

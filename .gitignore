@@ -1,2 +1,4 @@
 node_modules/
 .DS_Store
+# 中间产物不入库：pipeline 的 final.glb 与 assets/export 逐字节相同（原件在 export，台账在 lock.json）
+pipeline/candy/*/final.glb

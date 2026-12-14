@@ -36,7 +36,7 @@ optionalFeatures: ['local-floor', 'hand-tracking']                          // v
 | 层 | 怎么验的 | 结果 |
 |---|---|---|
 | 判定逻辑 | `node scripts/verify-candy-hand.mjs`（合成关节数据，31 条断言） | 全过。含 200 次 ±3mm 噪声不翻转、毛刺不触发、丢追踪必释放、残缺关节不误抓 |
-| 接线 + 坐标变换 | `hand-wire-test`：真实 Chrome 里喂合成关节，走「意图 → 抬糖 → 换糖」全链路 | 无旋转：换糖成功、步数 30→29、错位 0。棋盘偏移 + 绕 Y 转 35°：抓取格与目标格一致、换糖成功、得分 90、错位 0 |
+| 接线 + 坐标变换 | `node scripts/verify-xr-grab.mjs`：真实 Chrome 里喂合成关节，走「意图 → 抓取/旋转 → 换糖」全链路（原 hand-wire-test 已并入，脚本删除） | 无旋转：换糖成功、步数 30→29、错位 0。棋盘偏移 + 绕 Y 转 35°：抓取格与目标格一致、换糖成功、得分 90、错位 0 |
 | 鼠标/手柄回归 | `node scripts/verify-candy-visual.mjs` | 61 步最大错位 0，未被手势改动破坏 |
 | **真机关节是否真的给** | **未验证** | 本机 `adb devices` 为空，无头显可测 |
 
