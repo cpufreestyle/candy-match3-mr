@@ -1,6 +1,13 @@
 # 交接（糖果 MR）
 
-> 2026-12-14 更新。工作主目录 = 本仓（独立仓），Pages 从这里发布。主仓 `starcore-ascension` 保留历史副本，并行会话占着 `webxr/index.html` 与主仓 `sw.js`——**提交只用显式路径，禁止 `git add -A`**。
+> 2026-12-15 更新。工作主目录 = 本仓（独立仓），Pages 从这里发布。主仓 `starcore-ascension` 保留历史副本，并行会话占着 `webxr/index.html` 与主仓 `sw.js`——**提交只用显式路径，禁止 `git add -A`**。
+
+## 当前状态（HEAD = `71273a1`，已推送，线上 = 本仓）
+
+- 清理完成：pipeline 重复 GLB 去重、废弃脚本删除、死代码清除、README 重写、docs 截图压缩；`sw.js` 补 three 依赖闭包（`candy-shell-v11`），**线上离线冷启动 ALL PASS、视觉回归零错位**（上轮已验）。
+- **头等工作 = 真机验收「VR/MR 里手柄与手势全无操作」**。用户报「按了不行」，现有证据（`fps:1+worstFrameMs:1` 节流指纹、旧标签页假象）指向旧文档/后台 tab，但**未定论**——因为真 XR 会话至今没在头显上成功建立过。上轮已把三处输入接线修好（关节名 `-metacarpal`、squeeze 挂事件 target、监听移出 sessionstart 防重复绑定），全在 Chromium 合成位姿下 24/36/85 条断言绿，真机差最后一步。
+- 三步定论流程（戴上头显后）：① `node scripts/quest-cdp-diag.mjs --open`（会先杀浏览器冷启动 + 轮询等就绪）；② 头显里**先看把手右下角钢印 `orient-1213`**——没有就是旧壳，退出图标再点一次（第二次打开才吃新壳）；③ 按顺序点脉动按钮→扳机放置→握持键转腕→捏板边转腕，看 `session_start / board_placed / orient_grab / orient_apply / orient_no_pose / loop_error / inputs / xr_input`，哪条断在哪段就修哪段。
+- `.codely-cli/` 是 IDE 本地配置，已 gitignore，勿提交。
 
 ## 一分钟上手
 
